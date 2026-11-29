@@ -88,7 +88,7 @@ COPY conf/agents.xml conf/sp/agents.xml
 COPY conf/attribute-filter.xml conf/attribute-filter.xml
 COPY conf/attribute-resolver.xml conf/attribute-resolver.xml
 COPY conf/metadata-providers.xml conf/metadata-providers.xml
-COPY metadata/mockidp-dev-metadata.xml metadata/mock-idp-metadata.xml
+COPY metadata/mockidp-dev-metadata.xml metadata/mockidp-dev-metadata.xml
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
