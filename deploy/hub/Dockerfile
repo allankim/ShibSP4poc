@@ -52,10 +52,13 @@ RUN curl -fsSL https://shibboleth.net/downloads/SHIBBOLETH_SNAPSHOT_PGP_KEYS -o 
  && SP_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-dist/${SP_SNAPSHOT}") \
  && OIDC_COMMON_URL=$(latest_tgz "${SNAP_BASE}/oidc/oidc-common-dist/${OIDC_COMMON_SNAPSHOT}") \
  && SP_OIDC_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-oidc-dist/${SP_SNAPSHOT}") \
+ && SP_SAML_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-saml-dist/${SP_SNAPSHOT}") \
  && echo "core: $SP_DIST_URL" && echo "oidc-common: $OIDC_COMMON_URL" && echo "oidc: $SP_OIDC_DIST_URL" \
+ && mkdir -p credentials/sp \
  && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_DIST_URL}" \
  && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${OIDC_COMMON_URL}" \
  && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_OIDC_DIST_URL}" \
+ && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_SAML_DIST_URL}" \
  && rm -f /tmp/SNAPSHOT_KEYS \
  && bin/plugin.sh -l
 
@@ -84,6 +87,8 @@ COPY conf/oidc-credentials.xml conf/sp/oidc-credentials.xml
 COPY conf/agents.xml conf/sp/agents.xml
 COPY conf/attribute-filter.xml conf/attribute-filter.xml
 COPY conf/attribute-resolver.xml conf/attribute-resolver.xml
+COPY conf/metadata-providers.xml conf/metadata-providers.xml
+COPY metadata/mockidp-dev-metadata.xml metadata/mock-idp-metadata.xml
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

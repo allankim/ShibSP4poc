@@ -2,7 +2,7 @@
 #
 #   browser -> https://localhost (agent: Apache 2.4 + mod_shib4, 172.30.0.20) -> app (Jetty 12, :8081)
 #                      \-> https://hub.localtest:8443 (hub: IdP 5.2.3 + shibd plugins), basic auth + IP check
-#                                 \-> Google OIDC
+#                                 \-> OIDC provider (OIDC_AUTHORITY, discovery)
 #
 # Agent authenticates to the hub with agentID + shared secret over TLS (hub's
 # self-signed cert exported into the hub-tls volume). Run ./gen-agent-secret.sh once.
@@ -36,9 +36,16 @@ services:
       ldap:
         condition: service_started
     environment:
-      # Google OAuth client (Phase 0). Values live in deploy/.env (gitignored).
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set in deploy/.env}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set in deploy/.env}
+      # OIDC provider for the login (any OP with discovery + client_secret_basic).
+      # Values live in deploy/.env (gitignored; template .env.example). The entrypoint
+      # checks them and fails fast if missing. GOOGLE_CLIENT_ID/SECRET are legacy
+      # fallbacks that imply OIDC_AUTHORITY=https://accounts.google.com.
+      OIDC_AUTHORITY: ${OIDC_AUTHORITY:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_SCOPES: ${OIDC_SCOPES:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Phase 4: hub validates agent basic-auth against the ldap service. No agent secret
       # reaches the hub any more (Phase 2 put it here as AGENT_SECRET), so rotating a
       # credential changes nothing in the hub's config or environment.

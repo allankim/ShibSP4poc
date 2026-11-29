@@ -4,14 +4,29 @@
 set -euo pipefail
 cd "${IDP_HOME}"
 
-: "${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID not set}"
-: "${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET not set}"
+# Identity leg: the hub is an OIDC RP against any OP that supports discovery
+# (<OIDC_AUTHORITY>/.well-known/openid-configuration, fetched by the plugin's default
+# ProviderHTTPResolver) and client_secret_basic. Values come from deploy/.env.
+# Legacy GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET still work and imply Google as the OP.
+if [ -z "${OIDC_CLIENT_ID:-}" ] && [ -n "${GOOGLE_CLIENT_ID:-}" ]; then
+  echo "NOTE: using legacy GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; prefer OIDC_* in deploy/.env" >&2
+  OIDC_CLIENT_ID=$GOOGLE_CLIENT_ID
+  OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET:-${GOOGLE_CLIENT_SECRET:-}}
+  OIDC_AUTHORITY=${OIDC_AUTHORITY:-https://accounts.google.com}
+fi
+: "${OIDC_AUTHORITY:?OIDC_AUTHORITY not set (the OP issuer, e.g. https://mockidp.dev)}"
+: "${OIDC_CLIENT_ID:?OIDC_CLIENT_ID not set}"
+: "${OIDC_CLIENT_SECRET:?OIDC_CLIENT_SECRET not set}"
+# Extra scopes beyond openid (comma-separated). Values are sent verbatim (verified:
+# "PROFILE,EMAIL" went out literally), so use the lowercase OIDC scope names.
+OIDC_SCOPES=${OIDC_SCOPES:-profile,email}
 
 # setprop FILE KEY VALUE  -- replace "key = ..." / "#key = ..." or append
 setprop() {
-  local f=$1 k=$2 v=$3
+  local f=$1 k=$2 v=$3 ev
   if grep -qE "^#?\s*${k}\s*=" "$f"; then
-    sed -i -E "s|^#?\s*${k}\s*=.*|${k} = ${v}|" "$f"
+    ev=$(printf '%s' "$v" | sed -e 's/[\\|&]/\\&/g')   # secrets may contain \ | &
+    sed -i -E "s|^#?\s*${k}\s*=.*|${k} = ${ev}|" "$f"
   else
     printf '\n%s = %s\n' "$k" "$v" >> "$f"
   fi
@@ -19,15 +34,33 @@ setprop() {
 
 SP=conf/sp/sp.properties
 OIDC=conf/sp/oidc.properties
+SAML=conf/sp/saml.properties
 
-# Identity leg: hub as OIDC RP against Google
-setprop "$SP"   sp.issuer                         "${GOOGLE_CLIENT_ID}"
-setprop "$SP"   sp.defaultAuthority               "https://accounts.google.com"
-setprop "$OIDC" sp.oidc.defaultClientSecret       "${GOOGLE_CLIENT_SECRET}"
+# Identity leg: hub as OIDC RP against OIDC_AUTHORITY (see top of file)
+setprop "$SP"   sp.issuer                         "${OIDC_CLIENT_ID}"
+setprop "$SP"   sp.defaultAuthority               "${OIDC_AUTHORITY}"
+setprop "$OIDC" sp.oidc.defaultClientSecret       "${OIDC_CLIENT_SECRET}"
 setprop "$OIDC" sp.oidc.acceptUnfilteredAttributes "true"        # PoC only; Phase 3 adds a filter
-# Extra scopes beyond openid, else Google returns only "sub". Values are sent verbatim
-# (verified: "PROFILE,EMAIL" went out literally), so use the lowercase OIDC scope names.
-setprop "$OIDC" sp.oidc.scopes                    "profile,email"
+setprop "$OIDC" sp.oidc.scopes                    "${OIDC_SCOPES}"
+
+# Discovery preflight: warnings only, the hub does the real fetch on first login.
+# The discovered "issuer" must equal OIDC_AUTHORITY exactly (trailing slash included),
+# or ID token iss validation fails.
+DISCO="${OIDC_AUTHORITY%/}/.well-known/openid-configuration"
+if META=$(curl -fsS --max-time 10 "$DISCO" 2>/dev/null); then
+  META=$(printf '%s' "$META" | tr -d '\n' | sed 's|\\/|/|g')
+  ISS=$(printf '%s' "$META" | grep -o '"issuer"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+  [ "$ISS" = "$OIDC_AUTHORITY" ] || \
+    echo "WARN: discovered issuer '${ISS}' != OIDC_AUTHORITY '${OIDC_AUTHORITY}'; logins will fail" >&2
+  # Omitted list means client_secret_basic by default (OIDC Discovery 1.0, section 3).
+  if printf '%s' "$META" | grep -q '"token_endpoint_auth_methods_supported"' && \
+     ! printf '%s' "$META" | grep -q '"client_secret_basic"'; then
+    echo "WARN: ${OIDC_AUTHORITY} does not advertise client_secret_basic; see hub/conf/oidc-credentials.xml" >&2
+  fi
+  echo "OIDC provider: ${OIDC_AUTHORITY} (client_id set, scopes openid,${OIDC_SCOPES})" >&2
+else
+  echo "WARN: could not fetch ${DISCO}; login will fail unless the hub can reach it" >&2
+fi
 
 # Phase 2: agents must authenticate (basic) and come from their declared address.
 # The global range stays at the loopback default; each Agent bean in agents.xml
