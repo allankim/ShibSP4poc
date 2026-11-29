@@ -4,10 +4,12 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+.project
 
 # Secrets
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 id_rsa*
