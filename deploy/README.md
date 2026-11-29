@@ -32,6 +32,14 @@ At start the hub fetches the discovery document and logs a `WARN` if it is unrea
 
 ## 1. Build and start
 
+NOTE: Currently to finish bootstrapping the agent environment you must do the following:
+
+1. Start up the sp4-ldap container
+2. Run ldap-seed.sh
+3. Run gen-agent-secret.sh
+4. Rebuild the sp4-agent container 
+5. Start the sp4-agent container
+
 ```sh
 cd deploy
 docker compose build          # hub takes several minutes (IdP install + Jetty + plugins)
