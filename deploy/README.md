@@ -4,16 +4,31 @@ Three containers on one Docker network. See `../docs/poc-outline.md` for the why
 
 | Service | Image | What |
 |---------|-------|------|
-| `hub`   | `./hub` (IdP 5.2.3 + Jetty 12.1 + shibd core/OIDC snapshot plugins) | OIDC RP toward Google; serves agents at `http://hub:8080/idp/profile/sp/` |
+| `hub`   | `./hub` (IdP 5.2.3 + Jetty 12.1 + shibd core/OIDC snapshot plugins) | OIDC RP toward the configured OP (`OIDC_AUTHORITY`); serves agents at `http://hub:8080/idp/profile/sp/` |
 | `agent` | `./agent` (Rocky 9 + httpd 2.4 + `shibboleth-sp-4.0.0beta1`) | `https://localhost`; protects `/secure`, proxies to app |
 | `app`   | `./app` (Maven multi-stage → Jetty 12) | `/secure` (JSP + `/callapi` servlet), `/api/echo` test resource server, `/public`; reachable only from the agent |
 
-## 0. Google (Phase 0)
+## 0. OIDC provider (Phase 0)
 
+The hub works with any OpenID Provider that supports discovery (`<issuer>/.well-known/openid-configuration`) and `client_secret_basic`. Configure it in `deploy/.env` (`cp .env.example .env`):
+
+| Variable | Meaning |
+|----------|---------|
+| `OIDC_AUTHORITY` | OP issuer, exactly as in its discovery document (trailing slash matters) → `sp.defaultAuthority` |
+| `OIDC_CLIENT_ID` | client_id registered at the OP → `sp.issuer` |
+| `OIDC_CLIENT_SECRET` | client secret → `sp.oidc.defaultClientSecret` |
+| `OIDC_SCOPES` | optional, comma-separated, beyond `openid`; default `profile,email` |
+
+At start the hub fetches the discovery document and logs a `WARN` if it is unreachable, if its `issuer` differs from `OIDC_AUTHORITY`, or if `client_secret_basic` isn't offered. After changing `.env`: `docker compose up -d --force-recreate hub`.
+
+**mockidp.dev (test OP):** no registration. `OIDC_AUTHORITY=https://mockidp.dev`, any `OIDC_CLIENT_ID` (it becomes the ID token `aud`), any `OIDC_CLIENT_SECRET` (not checked). Any redirect URI is accepted.
+
+**Google:**
 1. GCP Console → APIs & Services → OAuth consent screen: External, Testing, add your Google account as a test user.
 2. Credentials → Create OAuth client ID → Web application. Leave redirect URIs empty for now.
-3. `cp .env.example .env`, fill in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
-4. (Phase 3b) IAM → Service accounts → create one, download JSON key → `app/secrets/sa.json`.
+3. `OIDC_AUTHORITY=https://accounts.google.com`, plus the client's ID and secret. (An older `.env` with only `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` still works.)
+
+(Phase 3b, independent of the login OP) IAM → Service accounts → create one, download JSON key → `app/secrets/sa.json`. `/secure/callapi` still uses Google for this.
 
 ## 1. Build and start
 
@@ -28,9 +43,9 @@ curl -k https://localhost/Shibboleth.sso/Status   # agent ↔ hub health
 ## 2. First login
 
 Redirect URI is now known (discovered from the agent's 302): register
-**`https://localhost/Shibboleth.sso/Validate`** as an *Authorized redirect URI* on the Google OAuth client.
+**`https://localhost/Shibboleth.sso/Validate`** as a redirect URI on the OP's client (Google: *Authorized redirect URIs*; mockidp.dev: nothing to do).
 
-Browse to `https://localhost/secure/` (accept the self-signed cert) → Google login → back to `/secure/` → Jetty page lists `X-Shib-*` headers. `https://localhost/Shibboleth.sso/Session` shows the agent's view of the session and attribute names.
+Browse to `https://localhost/secure/` (accept the self-signed cert) → OP login → back to `/secure/` → Jetty page lists `X-Shib-*` headers. `https://localhost/Shibboleth.sso/Session` shows the agent's view of the session and attribute names.
 
 ## 3. Where things live inside the containers
 
