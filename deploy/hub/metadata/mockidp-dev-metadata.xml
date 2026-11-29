@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="https://mockidp.dev/entityid/acme.io">
+  <md:IDPSSODescriptor WantAuthnRequestsSigned="false" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+    <md:KeyDescriptor use="signing">
+      <ds:KeyInfo>
+        <ds:X509Data>
+          <ds:X509Certificate>MIIC4jCCAcqgAwIBAgIUMIGv1PatjW0YnGXPjDPJJQCd9fwwDQYJKoZIhvcNAQELBQAwFjEUMBIGA1UEAwwLbW9ja2lkcC5kZXYwHhcNMjYwODE0MjAyNjAyWhcNMzYwODExMjAzMTAyWjAWMRQwEgYDVQQDDAttb2NraWRwLmRldjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAPXXLbVX/6l0i+AyEaU1zA5KvmQPZBSCrAqt/9Jx2FV3xezbAhjaIJkJ7Dfg+g+X/J6UamH7oef5di0AcuVUWU1Cg2+QXbg9uUYxD4HvQMeFPCUrgCSKj/izR8HFBbg8pU920KECMuHMDnXBEFXYBm1Sf+j7MPDXV+GvoBm79MUwl+CRoiutqimVvay5LEpZQgGhnLt/1rZM/LDSF47Oe2pIWSEfEqan33UaRxk8jTVlxzOqqqveftTbusUX9/7UTFuOnl1LI9xG3jbB2iyZkdkScZzcahrt5SyNX9ufpsYArk6KuxcHbOM+DNxBRFBZoGvnscS/dz8587yc1dny9OUCAwEAAaMoMCYwFgYDVR0RBA8wDYILbW9ja2lkcC5kZXYwDAYDVR0TAQH/BAIwADANBgkqhkiG9w0BAQsFAAOCAQEAUcyDV71a4IzWOOP3L4dxZ3ch41nyVNQetkgZnenh0M9HyWQBjo90mhjWfYZGDFmu9cuHg5d88fyNd3TdP2k2ziHXZt46ScMHINzs8a5R8ZJ0KWK1jW8f8wuG/5kJYQi1P3pT8Wogr9uuBmXUhQRrSmO77tTdb5+aOZmBEMPsVEDnR7vz/r6dAw957TV8rStHR9MeJnez2QRmBwKsqvcnQNPYHQxpEZErmRYH2DZLDIMvFzxq2xxmqjI6hBwwkiRoI6/vGiYsqBzC4b6P77A6gi3Gt7YMClXWPVoWAKIstRRZKSwiYGPgBblEe4MFS04oAU9yKA0H9H4ETtHRfP7T1g==</ds:X509Certificate>
+        </ds:X509Data>
+      </ds:KeyInfo>
+    </md:KeyDescriptor>
+    <md:NameIDFormat>urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</md:NameIDFormat>
+    <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="https://mockidp.dev/api/namespace/acme.io/saml/sso"/>
+    <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://mockidp.dev/api/namespace/acme.io/saml/sso"/>
+  </md:IDPSSODescriptor>
+</md:EntityDescriptor>
