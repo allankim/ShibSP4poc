@@ -1,12 +1,12 @@
 # SP v4 Hub: IdP 5.2.3 (as plugin host only) + Jetty 12.1 + shibd core/OIDC snapshot plugins
 FROM eclipse-temurin:17-jdk
 
-ARG IDP_VERSION=5.2.3
+ARG IDP_VERSION=5.3.0
 ARG JETTY_VERSION=12.1.4
 # Hub plugins are nightly snapshots; only the newest tarball per version dir is kept,
 # so the exact filename is resolved at build time (see the plugin RUN step).
-ARG SP_SNAPSHOT=0.0.3-SNAPSHOT
-ARG OIDC_COMMON_SNAPSHOT=3.4.0-SNAPSHOT
+ARG SP_SNAPSHOT=0.0.4-SNAPSHOT
+ARG OIDC_COMMON_SNAPSHOT=4.0.0-SNAPSHOT
 ARG SNAP_BASE=https://build.shibboleth.net/maven/snapshots/net/shibboleth
 
 ENV IDP_HOME=/opt/shibboleth-idp
