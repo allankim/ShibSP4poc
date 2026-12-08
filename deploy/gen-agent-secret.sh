@@ -11,8 +11,12 @@
 #   ./gen-agent-secret.sh                            # LDAP account sa1-sp4-agent
 #   ./gen-agent-secret.sh sa2-sp4-agent              # LDAP: rotate onto the second account
 #   ./gen-agent-secret.sh --htpasswd sa3-sp4-agent   # flat file: no directory involved
+#   ./gen-agent-secret.sh sa4-sp4-agent              # LDAP: SAML agent app.example.org
 #
-# The username must be in the hub agent's p:usernames (hub/conf/agents.xml). After rotating,
+# The username must be in exactly one hub agent's p:usernames: sa1-sa3 belong to the OIDC
+# agent sp4-agent.localtest (hub/agents/agents.csv -> hub/agents/generated/agents-generated.xml),
+# sa4 to the SAML agent app.example.org (hub/agents/generated/agents-saml.xml). The hub picks
+# the agent, and so OIDC or SAML, from this username. After rotating,
 # point agent.ini [remoting] agentID at <username> and recreate the agent only (--no-deps
 # keeps compose from re-evaluating the hub):
 #   docker compose up -d --no-deps --force-recreate agent
@@ -51,6 +55,7 @@ else
 fi
 
 printf '%s' "$SECRET" > agent/conf/shibboleth-sp/agent.pwd
-chmod 600 agent/conf/shibboleth-sp/agent.pwd
+# Temporary awful file permissions hack. Not done in better households.
+chmod 644 agent/conf/shibboleth-sp/agent.pwd
 echo "secret (${#SECRET} chars) written to agent/conf/shibboleth-sp/agent.pwd"
 echo "agent.ini [remoting] agentID must be: ${USERNAME}"

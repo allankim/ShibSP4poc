@@ -50,6 +50,9 @@ sp.service.agents.checkInterval).
 
     <bean p:id="app.example.org" parent="shibboleth.sp.Agent"
           p:issuer="https://app.example.org/sp"
-          p:authenticatingAuthority="https://mockidp.dev/entityid/acme.io" />
+          p:authenticatingAuthority="https://mockidp.dev/entityid/acme.io"
+          p:usernames="#{ {'sa4-sp4-agent'} }"
+          p:authenticationMethod="basic"
+          p:allowedAddressRanges="#{ {'172.30.0.20/32'} }" />
 
 </beans>
