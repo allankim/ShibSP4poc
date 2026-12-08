@@ -37,6 +37,9 @@ username, or list several under p:usernames, without changing the agentID.
     p:credentials="#{ {null : '%{poc.agent.secret}'} }"
     -->
 
+    <!-- SAML issuer / authenticating-authority examples: conf/sp/generated/agents-saml.xml
+         (hub/agents/generated/agents-saml.xml), loaded via shibboleth.sp.AgentResolverResources. -->
+
     <!-- ============ RelyingParty Overrides ============ -->
 
     <util:list id="shibboleth.sp.RelyingPartyOverrides">

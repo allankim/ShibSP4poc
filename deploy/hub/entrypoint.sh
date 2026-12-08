@@ -115,12 +115,16 @@ if ! grep -q 'shibboleth.sp.AgentResolverResources' conf/global.xml; then
     <util:list id="shibboleth.sp.AgentResolverResources">
         <value>%{idp.home}/conf/sp/agents.xml</value>
         <value>conditional:%{idp.home}/conf/sp/generated/agents-generated.xml</value>
+        <value>conditional:%{idp.home}/conf/sp/generated/agents-saml.xml</value>
     </util:list>
 
 </beans>
 XML
   perl -0pi -e 'BEGIN{local $/; open F,"</tmp/agent-resources.xml"; $r=<F>; close F} s|</beans>\s*$|$r|' conf/global.xml
 fi
+# Containers whose global.xml predates agents-saml.xml: add it to the existing list.
+grep -q 'agents-saml.xml' conf/global.xml || \
+  sed -i 's|^\(\s*\)<value>conditional:%{idp.home}/conf/sp/generated/agents-generated.xml</value>|&\n\1<value>conditional:%{idp.home}/conf/sp/generated/agents-saml.xml</value>|' conf/global.xml
 
 # Export the hub's TLS cert (made by the IdP installer for hub.localtest) for agents.
 if [ -d /tls-export ]; then
