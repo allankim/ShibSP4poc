@@ -34,10 +34,18 @@ At start the hub fetches the discovery document and logs a `WARN` if it is unrea
 
 NOTE: Currently to finish bootstrapping the agent environment you must do the following:
 
-1. Start up the sp4-ldap container
-2. Run ldap-seed.sh
-3. Run gen-agent-secret.sh
-4. Rebuild the sp4-agent container 
+cd deploy
+docker compose build
+docker compose up -d  (this also creates the sp4-ldap container)
+
+Don't worry (yet) if the sp4-agent container exits almost immediately.
+
+Now set up the LDAP environment and do a bit of reconfiguration:
+
+1. Start up the sp4-ldap container if necessary
+2. Run ldap-seed.sh  (creates the initial user accounts)
+3. Run gen-agent-secret.sh  (creates the agent.pwd file for the selected user, defaults to sa4-sp4-agent)
+4. Rebuild the sp4-agent container ( docker compose up -d --no-deps --force-recreate agent )
 5. Start the sp4-agent container
 
 ```sh
