@@ -25,7 +25,7 @@ cd "$(dirname "$0")"
 
 MODE=ldap
 if [ "${1:-}" = "--htpasswd" ]; then MODE=htpasswd; shift; fi
-USERNAME=${1:-sa1-sp4-agent}
+USERNAME=${1:-sa4-sp4-agent}
 SECRET=$(openssl rand -base64 36 | tr -d '\n/+=' | cut -c1-40)
 
 if [ "$MODE" = htpasswd ]; then
