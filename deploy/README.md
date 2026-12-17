@@ -35,7 +35,9 @@ At start the hub fetches the discovery document and logs a `WARN` if it is unrea
 NOTE: Currently to finish bootstrapping the agent environment you must do the following:
 
 cd deploy
+
 docker compose build
+
 docker compose up -d  (this also creates the sp4-ldap container)
 
 Don't worry (yet) if the sp4-agent container exits almost immediately.
