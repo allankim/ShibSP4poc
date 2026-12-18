@@ -45,6 +45,4 @@ username, or list several under p:usernames, without changing the agentID.
     <util:list id="shibboleth.sp.RelyingPartyOverrides">
     </util:list>
 
-    <import resource="oidc-credentials.xml" />
-
 </beans>
