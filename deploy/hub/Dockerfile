@@ -79,11 +79,11 @@ RUN mkdir -p credentials/sp \
  && bin/jwtgen-sp.sh -t RSA -s 2048 -u enc -i defaultRSAEnc | tail -n +2 > credentials/sp/sp-encryption-rsa.jwk
 
 # PoC overrides (see comments in each file):
-#  - oidc-credentials.xml: enables only the client_secret credential
+#  - client-secrets.txt: new store for OIDC credentials
 #  - attribute-filter.xml: releases Google claims; stock policy silently dropped "mail"
 #  - attribute-resolver.xml: empty; stock "uid" definition errors on a hub-only IdP
 #  - agents.xml: the networked agent with basic auth + address check (Phase 2)
-COPY conf/oidc-credentials.xml conf/sp/oidc-credentials.xml
+COPY conf/client-secrets.txt conf/sp/client-secrets.txt
 COPY conf/agents.xml conf/sp/agents.xml
 COPY conf/attribute-filter.xml conf/attribute-filter.xml
 COPY conf/attribute-resolver.xml conf/attribute-resolver.xml
