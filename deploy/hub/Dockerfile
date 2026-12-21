@@ -44,22 +44,21 @@ RUN curl -fsSL https://shibboleth.net/downloads/PGP_KEYS -o /tmp/PGP_KEYS \
  && sed -i 's/^jetty.http.host=127.0.0.1/jetty.http.host=0.0.0.0/; s/^jetty.ssl.host=127.0.0.1/jetty.ssl.host=0.0.0.0/' jetty-base-12/start.d/shibboleth.ini \
  && test -e "${JETTY_HOME}/start.jar"
 
-# --- SP hub plugins (snapshots, signed with the snapshot keyring)
-# latest_tgz DIR_URL -> URL of the newest *.tar.gz that also has a .asc signature
-# (the very newest nightly can sit unsigned for a while; plugin.sh needs the .asc)
-RUN curl -fsSL https://shibboleth.net/downloads/SHIBBOLETH_SNAPSHOT_PGP_KEYS -o /tmp/SNAPSHOT_KEYS \
+# --- SP hub plugins: production releases, except oidc-common (a snapshot, signed with the
+# snapshot keyring). latest_tgz DIR_URL -> URL of the newest *.tar.gz that also has a .asc
+# signature (the very newest nightly can sit unsigned for a while; plugin.sh needs the .asc).
+# Both installs need --truststore: without it plugin.sh prompts to trust the signing key.
+RUN curl -fsSL https://shibboleth.net/downloads/PGP_KEYS -o /tmp/PGP_KEYS \
+ && curl -fsSL https://shibboleth.net/downloads/SHIBBOLETH_SNAPSHOT_PGP_KEYS -o /tmp/SNAPSHOT_KEYS \
  && latest_tgz() { curl -fsSL "$1/" | grep -oE '[a-z-]+-dist-[0-9.]+-[0-9]{8}\.[0-9]{6}-[0-9]+\.tar\.gz\.asc' | sort -u | tail -1 | sed "s|\.asc$||; s|^|$1/|"; } \
- && SP_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-dist/${SP_SNAPSHOT}") \
  && OIDC_COMMON_URL=$(latest_tgz "${SNAP_BASE}/oidc/oidc-common-dist/${OIDC_COMMON_SNAPSHOT}") \
- && SP_OIDC_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-oidc-dist/${SP_SNAPSHOT}") \
- && SP_SAML_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-saml-dist/${SP_SNAPSHOT}") \
- && echo "core: $SP_DIST_URL" && echo "oidc-common: $OIDC_COMMON_URL" && echo "oidc: $SP_OIDC_DIST_URL" \
+ && echo "oidc-common: $OIDC_COMMON_URL" \
  && mkdir -p credentials/sp \
- && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_DIST_URL}" \
+ && bin/plugin.sh --truststore /tmp/PGP_KEYS -I net.shibboleth.plugin.shibd \
  && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${OIDC_COMMON_URL}" \
- && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_OIDC_DIST_URL}" \
- && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_SAML_DIST_URL}" \
- && rm -f /tmp/SNAPSHOT_KEYS \
+ && bin/plugin.sh --truststore /tmp/PGP_KEYS -I net.shibboleth.plugin.shibd.oidc \
+ && bin/plugin.sh --truststore /tmp/PGP_KEYS -I net.shibboleth.plugin.shibd.saml \
+ && rm -f /tmp/PGP_KEYS /tmp/SNAPSHOT_KEYS \
  && bin/plugin.sh -l
 
 # --- Jetty TLS cert for the agent-facing listener. The installer ignored idp.host.name and

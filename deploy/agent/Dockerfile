@@ -7,7 +7,7 @@ RUN dnf -y install httpd mod_ssl openssl && dnf clean all
 # Shibboleth yum repo (same repo as SP3; SP4 ships as package "shibboleth-sp")
 RUN curl -fsSL "https://shibboleth.net/cgi-bin/sp_repo.cgi?platform=rockylinux9" \
       -o /etc/yum.repos.d/shibboleth.repo \
- && dnf -y install shibboleth-sp-4.0.0beta1 \
+ && dnf -y install shibboleth-sp-4.0.0 \
  && dnf clean all
 
 # Self-signed cert for https://localhost (Google accepts localhost redirect URIs)
