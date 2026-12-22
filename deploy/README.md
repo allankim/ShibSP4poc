@@ -1,3 +1,10 @@
+# Switch to "saml" branch for latest
+
+"saml" branch is configured to run against mockidp.dev for instant gratification, and has (you guessed it) SAML support.
+
+Original README.md from upstream project follows:
+
+
 # deploy/ — Phase 1 stack on this Mac
 
 Three containers on one Docker network. See `../docs/poc-outline.md` for the why.
