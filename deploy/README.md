@@ -1,3 +1,29 @@
+# Current state of SAML branch
+
+NOTE: Currently to finish bootstrapping the agent environment you must do the following:
+
+cd deploy
+
+docker compose build
+
+docker compose up -d  (this also creates the sp4-ldap container)
+
+Don't worry (yet) if the sp4-agent container exits almost immediately.
+
+Now set up the LDAP environment and do a bit of reconfiguration:
+
+1. Start up the sp4-ldap container if necessary
+2. Run ldap-seed.sh  (creates the initial user accounts)
+3. Run gen-agent-secret.sh  (creates the agent.pwd file for the selected user, defaults to sa4-sp4-agent)
+4. Make sure agent.ini has the appropriate agentID set (default is "sa4-sp4-agent" for SAML)
+5. Rebuild the sp4-agent container ( docker compose up -d --no-deps --force-recreate agent )
+6. Start the sp4-agent container
+
+OIDC does not work at the moment ... still working on it. Something about credential resolution, which has changed a lot in recent snapshots.
+
+The original README.md from khazelton's upstream project follows:
+
+
 # deploy/ — Phase 1 stack on this Mac
 
 Three containers on one Docker network. See `../docs/poc-outline.md` for the why.
@@ -32,23 +58,6 @@ At start the hub fetches the discovery document and logs a `WARN` if it is unrea
 
 ## 1. Build and start
 
-NOTE: Currently to finish bootstrapping the agent environment you must do the following:
-
-cd deploy
-
-docker compose build
-
-docker compose up -d  (this also creates the sp4-ldap container)
-
-Don't worry (yet) if the sp4-agent container exits almost immediately.
-
-Now set up the LDAP environment and do a bit of reconfiguration:
-
-1. Start up the sp4-ldap container if necessary
-2. Run ldap-seed.sh  (creates the initial user accounts)
-3. Run gen-agent-secret.sh  (creates the agent.pwd file for the selected user, defaults to sa4-sp4-agent)
-4. Rebuild the sp4-agent container ( docker compose up -d --no-deps --force-recreate agent )
-5. Start the sp4-agent container
 
 ```sh
 cd deploy
