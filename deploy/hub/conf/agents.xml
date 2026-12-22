@@ -43,6 +43,19 @@ username, or list several under p:usernames, without changing the agentID.
     <!-- ============ RelyingParty Overrides ============ -->
 
     <util:list id="shibboleth.sp.RelyingPartyOverrides">
+        <!--
+        mockidp.dev signs the Assertion but not the Response, which failed with "message
+        context was not authenticated". Require (and so validate) signed assertions for this
+        IdP so the assertion signature, checked against metadata/mockidp-dev-metadata.xml,
+        establishes trust. Matched by IdP entityID (RelyingPartyByName).
+        -->
+        <bean parent="RelyingPartyByName" c:_0="https://mockidp.dev/entityid/acme.io">
+            <property name="profileConfigurations">
+                <list>
+                    <bean parent="SAML2.SSO" p:requireSignedAssertions="true" />
+                </list>
+            </property>
+        </bean>
     </util:list>
 
 </beans>
