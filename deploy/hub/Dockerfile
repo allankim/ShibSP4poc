@@ -3,9 +3,10 @@ FROM eclipse-temurin:17-jdk
 
 ARG IDP_VERSION=5.3.0
 ARG JETTY_VERSION=12.1.4
-# Hub plugins are nightly snapshots; only the newest tarball per version dir is kept,
-# so the exact filename is resolved at build time (see the plugin RUN step).
-ARG SP_SNAPSHOT=0.0.4-SNAPSHOT
+# Snapshot lines for the OIDC plugin and oidc-common (core and SAML plugins are releases).
+# Only the newest tarball per version dir is kept, so the exact filename is resolved at
+# build time (see the plugin RUN step).
+ARG SP_SNAPSHOT=0.0.5-SNAPSHOT
 ARG OIDC_COMMON_SNAPSHOT=4.0.0-SNAPSHOT
 ARG SNAP_BASE=https://build.shibboleth.net/maven/snapshots/net/shibboleth
 
@@ -44,19 +45,22 @@ RUN curl -fsSL https://shibboleth.net/downloads/PGP_KEYS -o /tmp/PGP_KEYS \
  && sed -i 's/^jetty.http.host=127.0.0.1/jetty.http.host=0.0.0.0/; s/^jetty.ssl.host=127.0.0.1/jetty.ssl.host=0.0.0.0/' jetty-base-12/start.d/shibboleth.ini \
  && test -e "${JETTY_HOME}/start.jar"
 
-# --- SP hub plugins: production releases, except oidc-common (a snapshot, signed with the
-# snapshot keyring). latest_tgz DIR_URL -> URL of the newest *.tar.gz that also has a .asc
-# signature (the very newest nightly can sit unsigned for a while; plugin.sh needs the .asc).
-# Both installs need --truststore: without it plugin.sh prompts to trust the signing key.
+# --- SP hub plugins: core (shibd) and SAML are production releases (1.0). The OIDC plugin
+# (sp-oidc-dist, SP_SNAPSHOT line; 0.0.5 is roughly the 1.0 release) and oidc-common it depends
+# on are snapshots, signed with the snapshot keyring. latest_tgz DIR_URL -> URL of the newest
+# *.tar.gz that also has a .asc signature (the very newest nightly can sit unsigned for a
+# while; plugin.sh needs the .asc). Every install needs --truststore: without it plugin.sh
+# prompts to trust the signing key.
 RUN curl -fsSL https://shibboleth.net/downloads/PGP_KEYS -o /tmp/PGP_KEYS \
  && curl -fsSL https://shibboleth.net/downloads/SHIBBOLETH_SNAPSHOT_PGP_KEYS -o /tmp/SNAPSHOT_KEYS \
  && latest_tgz() { curl -fsSL "$1/" | grep -oE '[a-z-]+-dist-[0-9.]+-[0-9]{8}\.[0-9]{6}-[0-9]+\.tar\.gz\.asc' | sort -u | tail -1 | sed "s|\.asc$||; s|^|$1/|"; } \
  && OIDC_COMMON_URL=$(latest_tgz "${SNAP_BASE}/oidc/oidc-common-dist/${OIDC_COMMON_SNAPSHOT}") \
- && echo "oidc-common: $OIDC_COMMON_URL" \
+ && SP_OIDC_DIST_URL=$(latest_tgz "${SNAP_BASE}/sp/sp-oidc-dist/${SP_SNAPSHOT}") \
+ && echo "oidc-common: $OIDC_COMMON_URL" && echo "sp-oidc: $SP_OIDC_DIST_URL" \
  && mkdir -p credentials/sp \
  && bin/plugin.sh --truststore /tmp/PGP_KEYS -I net.shibboleth.plugin.shibd \
  && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${OIDC_COMMON_URL}" \
- && bin/plugin.sh --truststore /tmp/PGP_KEYS -I net.shibboleth.plugin.shibd.oidc \
+ && bin/plugin.sh --noCheck --truststore /tmp/SNAPSHOT_KEYS -i "${SP_OIDC_DIST_URL}" \
  && bin/plugin.sh --truststore /tmp/PGP_KEYS -I net.shibboleth.plugin.shibd.saml \
  && rm -f /tmp/PGP_KEYS /tmp/SNAPSHOT_KEYS \
  && bin/plugin.sh -l
