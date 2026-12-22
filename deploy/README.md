@@ -2,7 +2,7 @@
 
 "saml" branch is configured to run against mockidp.dev for instant gratification, and has (you guessed it) SAML support.
 
-Original README.md from upstream project follows:
+Original README.md from khazelton's upstream project follows:
 
 
 # deploy/ — Phase 1 stack on this Mac
