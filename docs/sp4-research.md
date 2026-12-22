@@ -18,6 +18,8 @@ Fetched 2026-11-01 from the Shibboleth Confluence wiki. All SP4/Hub/Agent docs c
 - RPM package name is `shibboleth-sp` (distinct from 3.x `shibboleth`; can coexist, not meant to run together).
 - Agent and SAML further along than OIDC. OIDC gaps as of Oct 2025: token-based claim refresh, RP metadata/keyset endpoints, OIDC Federation, OP-initiated logout, PAR, auditing, dynamic client registration.
 
+- **Update 2026-12-22:** agent `shibboleth-sp-4.0.0` and hub plugins `net.shibboleth.plugin.shibd` and `.saml` are released as 1.0 (install with `bin/plugin.sh -I <id>`). The OIDC plugin has no release yet: `sp-oidc-dist` 0.0.5-SNAPSHOT (0.0.4-SNAPSHOT froze on 2026-12-08), roughly equivalent to 1.0, needing oidc-common 4.0.0-SNAPSHOT. Hub docs moved to the "Service Provider Hub 1" wiki space (`wiki/spaces/sphub1/`). The version notes above predate this.
+
 ## Architecture
 
 - **Agent** (C/C++, `mod_shib4.so` for Apache 2.4; IIS; FastCGI). Stripped down, no XML/crypto deps. Talks only to the hub. `shibd` no longer exists. **No Java/Jetty/Tomcat agent exists**; "new agents may be developed but this is not an initial goal." Java apps sit behind httpd/IIS as reverse proxy.
@@ -97,6 +99,16 @@ External agent-credential validation, observed (Phase 4, hub 0.0.3-20261101 + Id
   - Internal validator with no local secret logs `No shared secrets configured locally for agent '<id>', ignoring` and defers — so internal + LDAP can coexist per agent.
   - `ValidateAgentCredentials.buildAuthenticationResult` checks `subject.getPrincipals(UsernamePrincipal).contains(new UsernamePrincipal(agent.getId()))` → external validators only work when username == agent id; `p:usernames` is effectively dead code for them in this build.
   - lldap specifics: bootstrap wants one JSON object per file under `/bootstrap/user-configs`; `/app/lldap_set_password --base-url http://localhost:17170 --admin-username admin --admin-password … --username U --password P` for rotation; bind DN `uid=U,ou=people,dc=localtest`; LDAP port 3890, UI 17170.
+
+## SAML (hub SAML plugin 1.0)
+
+Sources: sphub1 SAMLBasics (pages/4631101456), DefiningRelyingPartyConfigurations (pages/4825776129), SAML plugin API javadoc, SAML plugin commit log. Verified in the PoC against mockidp.dev on 2026-12-22.
+
+- Installing the plugin generates default signing and encryption keypairs in `credentials/sp/`, referenced from `conf/sp/saml.properties` (`sp.saml.signing.key|cert`, `sp.saml.encryption.key|cert`, default `credentials/sp/saml-default-{signing,encryption}.{key,crt}`). All SAML profiles are enabled for all Agents by default.
+- **EntityIDs and Discovery:** SP entityID globally via `sp.issuer` (`sp.properties`), per Agent via `p:issuer` on the `shibboleth.sp.Agent` bean. IdP globally via `sp.defaultAuthority`, per Agent via `p:authenticatingAuthority`. A bean value overrides the global one. For discovery, leave the authority unset (null counts as unset) and set `sp.discoveryURL` or `sp.discoveryURLFunction`, or `p:discoveryService` / `p:discoveryServiceLookupStrategy` on the Agent. The wiki: never change an in-use production entityID; convention is a stable URL plus `/sp`.
+- IdP metadata goes in `conf/metadata-providers.xml` as with the IdP (`FilesystemMetadataProvider`, `DynamicHTTPMetadataProvider` for MDQ). Without metadata the hub cannot build a request or process a response.
+- Relying-party overrides: `shibboleth.sp.RelyingPartyOverrides` list in `conf/sp/agents.xml`, with `RelyingPartyByName` (`c:_0` = IdP entityID), `RelyingPartyByGroup`, `RelyingPartyByTag`, and so on, holding profile beans such as `SAML2.SSO`.
+- **`SAML2.SSO` signature requirements (not on the wiki yet):** `requireSignedAssertions` (documented in the API javadoc) and `requireSignedResponses` (new in 1.0, found in the commit log). An IdP that signs only the Assertion (mockidp.dev) fails with "message context was not authenticated" until `requireSignedResponses="false"` is set, here together with `requireSignedAssertions="true"`, in an override for that IdP.
 
 ## Agent install / config
 

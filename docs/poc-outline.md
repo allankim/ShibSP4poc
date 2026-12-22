@@ -211,9 +211,23 @@ Probably just unfinished (Scott said only file loading was left). Worth mentioni
 - Inputs: sphub1 `RemotingProtocol` (2868281349) and `RemoteOperationsReference` (3677028369); `cpp-sp` main branch for the DDF wire format.
 - Only attempt after Phases 1–3 prove the hub side. Worth proposing to the dev list first — a Java agent may already be on someone's roadmap.
 
+### Phase 6 — SAML login through the same hub (mockidp.dev) — **DONE 2026-12-22**
+Same agent container, same hub; the protocol is chosen hub-side by which agent the presented username maps to.
+
+- Plugins: core (`shibd`) and SAML are the 1.0 production releases; the OIDC plugin is still a snapshot (`sp-oidc-dist` 0.0.5-SNAPSHOT, no release yet) on oidc-common 4.0.0-SNAPSHOT (`hub/Dockerfile`).
+- IdP: mockidp.dev tenant `acme.io`, entityID `https://mockidp.dev/entityid/acme.io`. Static metadata `hub/metadata/mockidp-dev-metadata.xml`, loaded by `FilesystemMetadataProvider` in `hub/conf/metadata-providers.xml`.
+- SAML agent `app.example.org` in `hub/agents/generated/agents-saml.xml` (hand-maintained, loaded via `shibboleth.sp.AgentResolverResources`): `p:issuer="https://app.example.org/sp"`, `p:authenticatingAuthority` = the mockidp entityID, own LDAP account `sa4-sp4-agent`, `allowedAddressRanges` 172.30.0.20/32. Usernames must not overlap with the OIDC agent's (sa1–sa3): the hub resolves the agent from the username. Switch the container to SAML with `./gen-agent-secret.sh sa4-sp4-agent` and `agentID = sa4-sp4-agent`; back to OIDC with sa1.
+- Global `sp.issuer`/`sp.defaultAuthority` stay on the OIDC values (`entrypoint.sh`); the SAML agent overrides both per bean.
+
+**Found:**
+1. mockidp.dev signs the Assertion but not the Response. The hub rejected the response with "message context was not authenticated".
+2. Fix: a `RelyingPartyByName` override for the mockidp entityID in `hub/conf/agents.xml` with `SAML2.SSO` `p:requireSignedAssertions="true"` and `p:requireSignedResponses="false"`. `requireSignedResponses` is new in the 1.0 SAML plugin and not yet on the wiki; found in the SAML plugin's commit log. After that change, SAML login works end to end.
+
+**Open:** attribute mapping and filtering for SAML (`attribute-filter.xml` still OIDC-shaped); MDQ/federation metadata instead of a static file; discovery instead of a pinned authority.
+
 ## Known risks
 
-- Beta software, snapshot hub plugins; breakage between agent and hub versions — pin to compatibility row.
+- Beta software, snapshot hub plugins; breakage between agent and hub versions — pin to compatibility row. (Since 2026-12: core and SAML plugins are 1.0 releases; OIDC plugin and oidc-common are still snapshots.)
 - OIDC side least mature: no RP JWKS endpoint, no OP-initiated logout, no DCR. Use `client_secret_*` auth, not `private_key_jwt`, for first pass.
 - Redirect URI, scope, logout config undocumented on OIDCBasics — expect source diving.
 - Proxy hop forces header-based identity transfer. Header spoofing is the classic failure; lock Jetty to loopback and strip inbound identity headers at httpd.
