@@ -1,6 +1,13 @@
 README.md
 devspace/ShibSp4PoC
 
+# Current state
+## TLDR: git switch saml
+
+Any/all functional changes have been made on the "saml" branch (q.v.) -- in that branch, see deploy/README.md for full details.
+
+Original README.md from khazelton's upstream project follows:
+
 - - -
 _2026-11-01 14:59 Introduction to the Shib SP v4 Hub/Agent model_
 
