@@ -1,6 +1,15 @@
 README.md
 devspace/ShibSp4PoC
 
+
+# Current state of SAML branch
+
+See deploy/README.md for details.
+
+Currently running on production releases where they exist (IdP, agent, SP core plugin) and snapshots where prod releases don't exist.
+
+Original README.md from khazelton's upstream project follows:
+
 - - -
 _2026-11-01 14:59 Introduction to the Shib SP v4 Hub/Agent model_
 
